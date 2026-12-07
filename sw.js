@@ -1,5 +1,5 @@
 // 버전을 올리면 새 파일로 교체됩니다.
-const CACHE = 'pwvault-1.0.0';
+const CACHE = 'pwvault-1.1.0';
 const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
