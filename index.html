@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="금고">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2f6feb">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>비밀번호 금고</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1b1f24;--mut:#667085;--line:#e3e6ea;--acc:#2f6feb;--acc2:#e8f0fe;--bad:#d92d20;--ok:#12805c;--warn:#b54708;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1216;--card:#171b21;--fg:#e6e9ee;--mut:#98a2b3;--line:#2a3039;--acc:#5b8def;--acc2:#1c2a44;--bad:#f97066;--ok:#47cd89;--warn:#fdb022}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+input,textarea{font-size:16px!important}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;cursor:pointer;font-weight:600}
+.tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.out{display:flex;gap:8px;align-items:stretch}
+.pw{flex:1;font-family:var(--mono);font-size:18px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);word-break:break-all;min-height:50px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 12px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button.dng{color:var(--bad);border-color:var(--bad)}
+button.sm{padding:5px 9px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px}
+label{display:flex;gap:6px;align-items:center;cursor:pointer}
+input[type=text],input[type=password],input[type=search],textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+textarea{font-family:var(--mono);font-size:12px;min-height:90px}
+input[type=range]{flex:1;min-width:160px}
+.meter{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:12px}
+.meter>div{height:100%;width:0;transition:width .2s}
+.small{font-size:13px;color:var(--mut)}
+.msg{font-size:13px;margin-top:8px;min-height:18px}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}.msg.warn{color:var(--warn)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+.field span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.entry .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.entry .site{font-weight:700}
+.entry .uid{color:var(--mut);font-size:13px}
+.entry .pwline{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.entry code{font-family:var(--mono);background:var(--bg);padding:4px 8px;border-radius:6px;word-break:break-all;flex:1;min-width:120px}
+.entry .memo{font-size:13px;color:var(--mut);margin-top:6px;white-space:pre-wrap}
+.hidden{display:none!important}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar input{flex:1;min-width:160px}
+details summary{cursor:pointer;font-weight:600}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:var(--acc2);color:var(--acc)}
+.status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}
+.dot.ok{background:var(--ok)}
+hr{border:none;border-top:1px solid var(--line);margin:16px 0}
+#stActions:empty,#stMsg:empty{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔐 비밀번호 금고</h1>
+  <p class="sub">이 아이폰 안에만 저장 · 외부 서버 전송 없음 · 내보내기 백업만 암호화</p>
+
+  <!-- 저장 위치 상태 -->
+  <div class="card">
+    <div class="status"><span class="dot" id="stDot"></span><b id="stTitle">확인 중…</b></div>
+    <div class="small" id="stDesc" style="margin-top:4px"></div>
+    <div class="small" id="bkAge" style="margin-top:4px"></div>
+    <div class="row" id="stActions"></div>
+    <div class="msg" id="stMsg"></div>
+  </div>
+
+  <!-- 이전 금고(v1) 가져오기 -->
+  <div class="card hidden" id="migCard">
+    <b>이전 버전 금고 발견</b>
+    <p class="small">마스터 비밀번호로 잠긴 이전 금고가 이 브라우저에 있습니다. 예전 마스터 비밀번호를 한 번 입력하면 새 금고로 옮깁니다.</p>
+    <div class="row"><input type="password" id="migPw" placeholder="예전 마스터 비밀번호"></div>
+    <div class="row"><button class="pri" id="migBtn">가져오기</button><button id="migSkip">나중에</button></div>
+    <div class="msg" id="migMsg"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="vault">금고</button>
+    <button class="tab" data-tab="gen">생성기</button>
+  </div>
+
+  <!-- ===== 금고 ===== -->
+  <section id="tab-vault">
+    <div class="card">
+      <div class="bar">
+        <input type="search" id="search" placeholder="사이트·아이디·메모 검색">
+        <button class="pri" id="addBtn">+ 추가</button>
+      </div>
+      <div class="small" style="margin-top:8px"><span class="pill" id="countPill">0개</span></div>
+      <div class="msg" id="vaultMsg"></div>
+    </div>
+
+    <div class="card hidden" id="editCard">
+      <b id="editTitle">항목 추가</b>
+      <div class="grid" style="margin-top:10px">
+        <div class="field"><span>사이트 / 서비스</span><input type="text" id="eSite"></div>
+        <div class="field"><span>아이디 / 이메일</span><input type="text" id="eUser" autocomplete="off"></div>
+      </div>
+      <div class="field" style="margin-top:10px"><span>비밀번호</span>
+        <div class="out"><input type="text" id="ePw" autocomplete="off" style="font-family:var(--mono)"><button id="eGen">생성</button></div>
+      </div>
+      <div class="field" style="margin-top:10px"><span>메모 (선택)</span><input type="text" id="eMemo"></div>
+      <div class="row"><button class="pri" id="eSave">저장</button><button id="eCancel">취소</button></div>
+    </div>
+
+    <div id="list"></div>
+
+    <div class="card" style="margin-top:14px">
+      <details id="bkDetails">
+        <summary>백업 · 복원</summary>
+        <p class="small">내보낸 백업은 <b>백업 비밀번호로 암호화</b>됩니다. 「파일로 저장」→ 파일 앱 → iCloud Drive에 두는 것을 권장합니다. 클라우드·카톡 등 기기 밖으로 나가는 사본이라 이 단계만 잠급니다. 백업 비밀번호는 복원할 때만 필요합니다.</p>
+        <b>내보내기</b>
+        <div class="grid" style="margin-top:8px">
+          <div class="field"><span>백업 비밀번호 (8자 이상)</span><input type="password" id="exPw1" autocomplete="new-password"></div>
+          <div class="field"><span>한 번 더</span><input type="password" id="exPw2" autocomplete="new-password"></div>
+        </div>
+        <div class="row"><button id="exportBtn">암호화 백업 만들기</button><button id="exportCopy" class="hidden">복사</button><button id="exportShare" class="hidden pri">파일로 저장 (iCloud Drive 등)</button></div>
+        <textarea id="exportBox" class="hidden" readonly style="margin-top:8px"></textarea>
+        <div class="msg" id="exMsg"></div>
+        <hr>
+        <b>복원 (기존 항목에 합치기)</b>
+        <p class="small">이 앱의 백업, 이전 버전 금고/백업(예전 마스터 비밀번호 필요)을 붙여넣거나 파일로 선택하세요. 같은 항목은 중복 추가하지 않습니다.</p>
+        <textarea id="importBox" placeholder='{"v":2,...}'></textarea>
+        <div class="row"><input type="file" id="importFile" accept=".json,.txt,application/json,text/plain"></div>
+        <div class="row"><input type="password" id="importPw" placeholder="백업 비밀번호 (암호화된 경우)"></div>
+        <div class="row"><button id="importBtn">복원</button></div>
+        <div class="msg" id="importMsg"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== 생성기 ===== -->
+  <section id="tab-gen" class="hidden">
+    <div class="card">
+      <div class="out">
+        <div class="pw" id="genOut"></div>
+        <button class="pri" id="genCopy">복사</button>
+      </div>
+      <div class="meter"><div id="meterBar"></div></div>
+      <div class="small" id="entropyTxt" style="margin-top:6px"></div>
+      <div class="row">
+        <span>길이 <b id="lenVal">20</b></span>
+        <input type="range" id="len" min="8" max="64" value="20">
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="optLower" checked> 소문자 a-z</label>
+        <label><input type="checkbox" id="optUpper" checked> 대문자 A-Z</label>
+        <label><input type="checkbox" id="optDigit" checked> 숫자 0-9</label>
+        <label><input type="checkbox" id="optSym" checked> 특수문자</label>
+        <label><input type="checkbox" id="optAmb" checked> 헷갈리는 문자 제외 (I l 1 O 0 o)</label>
+      </div>
+      <div class="row">
+        <button class="pri" id="genBtn">새로 생성</button>
+        <button id="genToVault">금고에 저장 →</button>
+      </div>
+      <div class="msg" id="genMsg"></div>
+    </div>
+  </section>
+  <p class="small" style="text-align:center" id="ver">비밀번호 금고 v1.0.0</p>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const LKEY = 'pwvault.v2';          // 브라우저 저장소 키
+const OLD_KEY = 'pwvault.v1';       // 이전(마스터 비밀번호) 버전
+const BK_KEY = 'pwvault.lastBackup';
+const ITER = 600000;
+const te = new TextEncoder(), td = new TextDecoder();
+
+/* ---------- 유틸 ---------- */
+function b64(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s);}
+function unb64(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function rnd(n){const u=new Uint8Array(n);crypto.getRandomValues(u);return u;}
+function randInt(n){const lim=Math.floor(0x100000000/n)*n;const a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=lim);return a[0]%n;}
+function uid(){return b64(rnd(9)).replace(/[+/=]/g,'');}
+function setMsg(el,text,cls){el.textContent=text||'';el.className='msg'+(cls?' '+cls:'');}
+function stamp(d=new Date()){const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;}
+async function copyText(text,msgEl){
+  try{await navigator.clipboard.writeText(text);setMsg(msgEl,'복사했습니다.','ok');}
+  catch(e){setMsg(msgEl,'자동 복사가 막혀 있습니다. 직접 선택해 복사하세요.','warn');}
+}
+const ls = {
+  get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}},
+  del(k){try{localStorage.removeItem(k);}catch(e){}}
+};
+
+/* ---------- 탭 ---------- */
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  $('tab-gen').classList.toggle('hidden',b.dataset.tab!=='gen');
+  $('tab-vault').classList.toggle('hidden',b.dataset.tab!=='vault');
+}));
+
+/* ---------- 생성기 ---------- */
+const SETS={lower:'abcdefghijklmnopqrstuvwxyz',upper:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',digit:'0123456789',sym:'!@#$%^&*()-_=+[]{};:,.?/~'};
+const AMB=/[Il1O0o]/g;
+const DEFAULT_OPTS={lower:true,upper:true,digit:true,sym:true,amb:true};
+function generate(len,opts){
+  const groups=[];
+  for(const k of ['lower','upper','digit','sym']){if(!opts[k])continue;let s=SETS[k];if(opts.amb)s=s.replace(AMB,'');groups.push(s);}
+  if(!groups.length)return null;
+  const pool=groups.join('');const out=[];
+  for(const g of groups)out.push(g[randInt(g.length)]);
+  while(out.length<len)out.push(pool[randInt(pool.length)]);
+  for(let i=out.length-1;i>0;i--){const j=randInt(i+1);[out[i],out[j]]=[out[j],out[i]];}
+  return {pw:out.join(''),bits:len*Math.log2(pool.length)};
+}
+function genOpts(){return {lower:$('optLower').checked,upper:$('optUpper').checked,digit:$('optDigit').checked,sym:$('optSym').checked,amb:$('optAmb').checked};}
+function strengthLabel(b){if(b<50)return['약함','var(--bad)'];if(b<80)return['보통','var(--warn)'];if(b<110)return['강함','var(--ok)'];return['매우 강함','var(--ok)'];}
+function crackTime(bits){
+  const sec=Math.pow(2,bits-1)/1e11,yr=sec/31557600;
+  if(sec<60)return'1분 이내';if(sec<3600)return Math.round(sec/60)+'분';if(sec<86400)return Math.round(sec/3600)+'시간';
+  if(yr<1)return Math.round(sec/86400)+'일';if(yr<1e4)return Math.round(yr).toLocaleString()+'년';return'10^'+Math.floor(Math.log10(yr))+'년 이상';
+}
+let lastGen='';
+function doGen(){
+  const len=+$('len').value;$('lenVal').textContent=len;
+  const r=generate(len,genOpts());
+  if(!r){$('genOut').textContent='';setMsg($('genMsg'),'문자 종류를 하나 이상 선택하세요.','bad');return;}
+  lastGen=r.pw;$('genOut').textContent=r.pw;setMsg($('genMsg'),'');
+  const [lab,col]=strengthLabel(r.bits);
+  $('meterBar').style.width=Math.min(100,r.bits/128*100)+'%';$('meterBar').style.background=col;
+  $('entropyTxt').textContent=`${lab} · 엔트로피 ${r.bits.toFixed(0)}비트 · 무차별 대입 평균 ${crackTime(r.bits)} (초당 1,000억 회 가정)`;
+}
+['len','optLower','optUpper','optDigit','optSym','optAmb'].forEach(id=>$(id).addEventListener('input',doGen));
+$('genBtn').addEventListener('click',doGen);
+$('genCopy').addEventListener('click',()=>lastGen&&copyText(lastGen,$('genMsg')));
+$('genToVault').addEventListener('click',()=>{document.querySelector('.tab[data-tab=vault]').click();openEditor(null,lastGen);});
+doGen();
+
+/* ---------- 암호화 (백업 전용) ---------- */
+async function deriveKey(pw,salt,iter){
+  const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encryptBackup(entries,pw){
+  const salt=rnd(16),iv=rnd(12);const key=await deriveKey(pw,salt,ITER);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify({entries}))));
+  return JSON.stringify({v:2,type:'pwvault-backup',kdf:'PBKDF2-SHA256',iter:ITER,salt:b64(salt),iv:b64(iv),ct:b64(ct)});
+}
+async function decryptAny(obj,pw){
+  // v2 백업: {entries}, v1 금고/백업: entries 배열
+  const key=await deriveKey(pw,unb64(obj.salt),obj.iter||ITER);
+  const pt=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(obj.iv)},key,unb64(obj.ct))));
+  return Array.isArray(pt)?pt:(pt.entries||[]);
+}
+function normalize(arr){
+  return (arr||[]).filter(e=>e&&e.site&&e.pw).map(e=>({id:e.id||uid(),site:String(e.site),user:String(e.user||''),pw:String(e.pw),memo:String(e.memo||''),updated:e.updated||Date.now()}));
+}
+
+/* ---------- 저장소 ---------- */
+let entries=[];
+
+function loadLocal(){
+  const raw=ls.get(LKEY);
+  if(!raw)return [];
+  try{return normalize(JSON.parse(raw).entries);}catch(e){return [];}
+}
+async function save(){
+  const data=JSON.stringify({v:2,updated:Date.now(),entries});
+  if(!ls.set(LKEY,data)){setMsg($('vaultMsg'),'⚠ 저장 실패 — 지금 백업을 만들어 두세요.','bad');return false;}
+  renderBackupAge();
+  return true;
+}
+
+/* ---------- 상태 / 설치 안내 / 백업 경과 ---------- */
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function setStatus(kind,title,desc){$('stDot').classList.toggle('ok',kind==='ok');$('stTitle').textContent=title;$('stDesc').textContent=desc;}
+function renderBackupAge(){
+  const t=+ls.get(BK_KEY)||0;const el=$('bkAge');
+  if(!entries.length){el.textContent='';return;}
+  if(!t){el.textContent='⚠ 아직 백업이 없습니다. 폰 분실·앱 삭제 시 복구할 방법이 없으니 백업을 만들어 두세요.';el.style.color='var(--warn)';return;}
+  const days=Math.floor((Date.now()-t)/86400000);
+  el.textContent=`마지막 백업: ${days===0?'오늘':days+'일 전'}`+(days>=30?' — 30일이 지났습니다. 새로 백업하세요.':'');
+  el.style.color=days>=30?'var(--warn)':'';
+}
+async function initStatus(){
+  if(standalone){
+    let persisted=false;
+    try{persisted=navigator.storage&&navigator.storage.persist?await navigator.storage.persist():false;}catch(e){}
+    setStatus('ok','홈 화면 앱으로 실행 중','이 아이폰에만 저장됩니다. 오프라인에서도 열립니다.'+(persisted?'':' (정기 백업 권장)'));
+  }else if(isIOS){
+    setStatus('warn','홈 화면에 추가하세요','Safari 하단 공유 버튼 → 「홈 화면에 추가」. 추가한 앱의 데이터는 Safari와 별개이며, 오래 안 써도 삭제되지 않습니다. Safari에서 바로 쓰면 7일 미사용 시 지워질 수 있습니다.');
+  }else{
+    setStatus('warn','브라우저에서 실행 중','이 브라우저에만 저장됩니다. 아이폰에서는 Safari로 열어 홈 화면에 추가하세요.');
+  }
+  renderBackupAge();
+}
+
+/* ---------- 서비스워커 (오프라인) ---------- */
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+/* ---------- 목록 ---------- */
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function renderList(){
+  const q=$('search').value.trim().toLowerCase();const list=$('list');list.innerHTML='';
+  const items=entries.filter(x=>!q||(x.site+' '+x.user+' '+x.memo).toLowerCase().includes(q)).sort((a,b)=>a.site.localeCompare(b.site,'ko'));
+  $('countPill').textContent=entries.length+'개';
+  if(!items.length){list.appendChild(el('div','card small',entries.length?'검색 결과가 없습니다.':'아직 저장된 항목이 없습니다. “+ 추가”를 눌러 시작하세요.'));return;}
+  for(const it of items){
+    const card=el('div','card entry');card.dataset.id=it.id;
+    const top=el('div','top');const left=el('div');
+    left.appendChild(el('div','site',it.site));left.appendChild(el('div','uid',it.user||'(아이디 없음)'));
+    const right=el('div','bar');
+    const bEdit=el('button','sm','수정');bEdit.onclick=()=>openEditor(it.id);
+    const bDel=el('button','sm dng','삭제');
+    bDel.onclick=async()=>{
+      if(bDel.dataset.arm!=='1'){bDel.dataset.arm='1';bDel.textContent='정말 삭제?';setTimeout(()=>{bDel.dataset.arm='';bDel.textContent='삭제';},3000);return;}
+      entries=entries.filter(e=>e.id!==it.id);await save();renderList();setMsg($('vaultMsg'),'삭제했습니다.','ok');
+    };
+    right.append(bEdit,bDel);top.append(left,right);card.appendChild(top);
+    const line=el('div','pwline');const code=el('code',null,'••••••••••••');
+    const bShow=el('button','sm','보기');
+    bShow.onclick=()=>{const s=bShow.textContent==='보기';code.textContent=s?it.pw:'••••••••••••';bShow.textContent=s?'숨기기':'보기';};
+    const bCopy=el('button','sm pri','비번 복사');bCopy.onclick=()=>copyText(it.pw,$('vaultMsg'));
+    const bCopyU=el('button','sm','아이디 복사');bCopyU.onclick=()=>copyText(it.user,$('vaultMsg'));
+    line.append(code,bShow,bCopy,bCopyU);card.appendChild(line);
+    if(it.memo)card.appendChild(el('div','memo',it.memo));
+    card.appendChild(el('div','memo','수정: '+new Date(it.updated).toLocaleDateString('ko-KR')));
+    list.appendChild(card);
+  }
+}
+$('search').addEventListener('input',renderList);
+
+/* ---------- 편집 ---------- */
+let editingId=null;
+function openEditor(id,presetPw){
+  editingId=id;
+  const x=id?entries.find(e=>e.id===id):{site:'',user:'',pw:presetPw||generate(20,DEFAULT_OPTS).pw,memo:''};
+  $('editTitle').textContent=id?'항목 수정':'항목 추가';
+  $('eSite').value=x.site;$('eUser').value=x.user;$('ePw').value=x.pw;$('eMemo').value=x.memo||'';
+  $('editCard').classList.remove('hidden');$('eSite').focus();
+}
+$('addBtn').addEventListener('click',()=>openEditor(null));
+$('eCancel').addEventListener('click',()=>{$('editCard').classList.add('hidden');editingId=null;});
+$('eGen').addEventListener('click',()=>{$('ePw').value=(generate(+$('len').value,genOpts())||generate(20,DEFAULT_OPTS)).pw;});
+$('eSave').addEventListener('click',async()=>{
+  const site=$('eSite').value.trim(),pw=$('ePw').value;
+  if(!site||!pw)return setMsg($('vaultMsg'),'사이트와 비밀번호는 필수입니다.','bad');
+  const rec={id:editingId||uid(),site,user:$('eUser').value.trim(),pw,memo:$('eMemo').value.trim(),updated:Date.now()};
+  if(editingId)entries=entries.map(e=>e.id===editingId?rec:e);else entries.push(rec);
+  const reused=entries.filter(e=>e.pw===pw).length>1;
+  const ok=await save();$('editCard').classList.add('hidden');editingId=null;renderList();
+  if(ok)setMsg($('vaultMsg'),reused?'저장했습니다. ⚠ 다른 항목과 같은 비밀번호입니다.':'저장했습니다.',reused?'warn':'ok');
+});
+
+/* ---------- 백업 / 복원 ---------- */
+function mergeInto(base,add){
+  const key=e=>e.site+'\u0000'+e.user+'\u0000'+e.pw;
+  const seen=new Set(base.map(key));const list=base.slice();let added=0;
+  for(const e of add){if(!seen.has(key(e))){seen.add(key(e));list.push({...e,id:list.some(x=>x.id===e.id)?uid():e.id});added++;}}
+  return {list,added};
+}
+$('exportBtn').addEventListener('click',async()=>{
+  const a=$('exPw1').value,b=$('exPw2').value,m=$('exMsg');
+  if(a.length<8)return setMsg(m,'백업 비밀번호는 8자 이상으로 정하세요.','bad');
+  if(a!==b)return setMsg(m,'두 입력이 다릅니다.','bad');
+  setMsg(m,'암호화 중…');
+  const blob=await encryptBackup(entries,a);
+  $('exPw1').value=$('exPw2').value='';
+  $('exportBox').value=blob;$('exportBox').classList.remove('hidden');$('exportCopy').classList.remove('hidden');
+  ls.set(BK_KEY,String(Date.now()));renderBackupAge();
+  let where='';
+  const d=new Date();const p=n=>String(n).padStart(2,'0');
+  lastExportName=`pwvault-backup-${stamp(d)}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+  if(navigator.canShare){
+    try{if(navigator.canShare({files:[new File([blob],lastExportName,{type:'application/json'})]}))$('exportShare').classList.remove('hidden');}catch(e){}
+  }
+  setMsg(m,`백업 ${entries.length}개 완료.${where} 백업 비밀번호를 잊으면 이 백업은 열 수 없습니다.`,'ok');
+});
+$('exportCopy').addEventListener('click',()=>copyText($('exportBox').value,$('exMsg')));
+let lastExportName='pwvault-backup.json';
+$('exportShare').addEventListener('click',async()=>{
+  try{
+    const f=new File([$('exportBox').value],lastExportName,{type:'application/json'});
+    await navigator.share({files:[f],title:'비밀번호 금고 백업'});
+    setMsg($('exMsg'),'공유 시트로 넘겼습니다. 「파일에 저장」→ iCloud Drive를 선택하세요.','ok');
+  }catch(e){if(e.name!=='AbortError')setMsg($('exMsg'),'파일 공유 실패: '+e.message+' — 복사 버튼을 쓰세요.','warn');}
+});
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('importBox').value=(await f.text()).trim();});
+$('importBtn').addEventListener('click',async()=>{
+  const m=$('importMsg');const txt=$('importBox').value.trim();
+  if(!txt)return setMsg(m,'백업 텍스트를 넣어주세요.','bad');
+  let obj;try{obj=JSON.parse(txt);}catch(e){return setMsg(m,'형식이 올바르지 않습니다 (JSON 아님).','bad');}
+  let incoming;
+  try{
+    if(obj&&obj.ct&&obj.salt&&obj.iv){setMsg(m,'복호화 중…');incoming=await decryptAny(obj,$('importPw').value);}
+    else if(Array.isArray(obj))incoming=obj;
+    else if(obj&&Array.isArray(obj.entries))incoming=obj.entries;
+    else throw new SyntaxError();
+  }catch(e){return setMsg(m,e instanceof SyntaxError?'알 수 없는 백업 형식입니다.':'비밀번호가 틀렸거나 백업이 손상되었습니다.','bad');}
+  const r=mergeInto(entries,normalize(incoming));entries=r.list;await save();renderList();
+  $('importBox').value='';$('importPw').value='';
+  setMsg(m,`복원 완료: ${r.added}개 추가 (중복 ${incoming.length-r.added}개 제외)`,'ok');
+});
+
+/* ---------- 이전 버전(v1) 가져오기 ---------- */
+function checkOld(){const raw=ls.get(OLD_KEY);$('migCard').classList.toggle('hidden',!raw||ls.get('pwvault.v1.skip')==='1');}
+$('migBtn').addEventListener('click',async()=>{
+  const m=$('migMsg');setMsg(m,'확인 중…');
+  try{
+    const old=await decryptAny(JSON.parse(ls.get(OLD_KEY)),$('migPw').value);
+    const r=mergeInto(entries,normalize(old));entries=r.list;
+    if(await save()){ls.del(OLD_KEY);$('migPw').value='';$('migCard').classList.add('hidden');renderList();setMsg($('vaultMsg'),`이전 금고에서 ${r.added}개를 가져왔습니다.`,'ok');}
+  }catch(e){setMsg(m,'비밀번호가 틀렸습니다.','bad');}
+});
+$('migSkip').addEventListener('click',()=>{ls.set('pwvault.v1.skip','1');$('migCard').classList.add('hidden');});
+
+/* ---------- 시작 ---------- */
+entries=loadLocal();
+renderList();
+checkOld();
+initStatus();
+})();
+</script>
+</body>
+</html>
