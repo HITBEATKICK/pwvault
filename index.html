@@ -60,6 +60,11 @@ details summary{cursor:pointer;font-weight:600}
 hr{border:none;border-top:1px solid var(--line);margin:16px 0}
 #stActions:empty,.msg:empty:not(#vaultMsg){display:none}
 button{white-space:nowrap;flex-shrink:0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.modal-box p{margin:8px 0 0;word-break:break-all}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+button.dng-solid{background:var(--bad);color:#fff;border-color:var(--bad);font-weight:600}
 .out input{min-width:0;flex:1}
 </style>
 </head>
@@ -154,7 +159,15 @@ button{white-space:nowrap;flex-shrink:0}
     </div>
   </section>
 
-  <p class="small" style="text-align:center" id="ver">비밀번호 금고 v1.1.0</p>
+  <p class="small" style="text-align:center" id="ver">비밀번호 금고 v1.2.0</p>
+</div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal-box">
+    <b id="mTitle"></b>
+    <p id="mBody" class="small"></p>
+    <div class="modal-actions"><button id="mCancel">취소</button><button id="mOk" class="dng-solid">삭제</button></div>
+  </div>
 </div>
 
 <script>
@@ -303,6 +316,20 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 
+/* ---------- 확인 팝업 ---------- */
+function confirmDialog(title,body,okLabel){
+  return new Promise(resolve=>{
+    const m=$('modal');$('mTitle').textContent=title;$('mBody').textContent=body;$('mOk').textContent=okLabel||'확인';
+    const prev=document.activeElement;
+    const done=v=>{m.classList.add('hidden');document.removeEventListener('keydown',onKey);m.onclick=null;$('mOk').onclick=null;$('mCancel').onclick=null;if(prev&&prev.focus)prev.focus();resolve(v);};
+    const onKey=e=>{if(e.key==='Escape')done(false);};
+    $('mOk').onclick=()=>done(true);$('mCancel').onclick=()=>done(false);
+    m.onclick=e=>{if(e.target===m)done(false);};
+    document.addEventListener('keydown',onKey);
+    m.classList.remove('hidden');$('mCancel').focus();   // 기본 포커스는 안전한 쪽(취소)
+  });
+}
+
 /* ---------- 목록 ---------- */
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function renderList(){
@@ -318,8 +345,9 @@ function renderList(){
     const bEdit=el('button','sm','수정');bEdit.onclick=()=>openEditor(it.id);
     const bDel=el('button','sm dng','삭제');
     bDel.onclick=async()=>{
-      if(bDel.dataset.arm!=='1'){bDel.dataset.arm='1';bDel.textContent='정말 삭제?';setTimeout(()=>{bDel.dataset.arm='';bDel.textContent='삭제';},3000);return;}
-      entries=entries.filter(e=>e.id!==it.id);await save();renderList();setMsg($('vaultMsg'),'삭제했습니다.','ok');
+      const who=it.user?` (${it.user})`:'';
+      if(!await confirmDialog('항목 삭제',`「${it.site}」${who} 항목을 삭제할까요? 백업이 없으면 되돌릴 수 없습니다.`,'삭제'))return;
+      entries=entries.filter(e=>e.id!==it.id);await save();renderList();setMsg($('vaultMsg'),`「${it.site}」 항목을 삭제했습니다.`,'ok');
     };
     right.append(bEdit,bDel);top.append(left,right);card.appendChild(top);
     const line=el('div','pwline');const code=el('code',null,'••••••••••••');
